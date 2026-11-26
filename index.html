@@ -46,7 +46,7 @@ tr.ft td{font-weight:700;background:var(--th)}
 <body>
 <header>
 <h1>Correlation &amp; Regression Solver</h1>
-<p class="sub">Enter X and Y values to get the full exam-style solution: table, correlation, regression equation, R² and remarks. Calculations run in Python (Pyodide) inside your browser.</p>
+<p class="sub">Enter X and Y values to get the full exam-style solution: table, correlation, regression equation, standard error of estimate, R² and remarks. Calculations run in Python (Pyodide) inside your browser.</p>
 </header>
 <main>
 <section class="panel">
@@ -165,10 +165,23 @@ def analyze(xt, yt, xn, yn, pt, want_r2, qn):
         except ValueError:
             pass
 
+    # Standard error of estimate
+    yh = [b0 + b1*a for a in x]
+    ess = sum((b-h)**2 for b, h in zip(y, yh))
+    se = math.sqrt(ess/(n-2))
+    o += "<h3>Standard error of estimate</h3>"
+    o += f"<p>It measures the average scatter of the observed {Y} values around the estimated regression line.</p><div class=ind><p>S<sub>e</sub> = √[ Σ({Y} − {YH}<sub>i</sub>)<sup>2</sup> / (n − 2) ] = √[ ESS / (n − 2) ]</p></div>"
+    rows = [[i+1, g(a), g(b), g(h, 2), g(b-h, 2), g((b-h)**2, 2)] for i, (a, b, h) in enumerate(zip(x, y, yh))]
+    o += tbl(["Sl. no.", X, Y, f"{YH}<sub>i</sub>", f"{Y} − {YH}<sub>i</sub>", f"({Y} − {YH}<sub>i</sub>)<sup>2</sup>"], rows,
+             ["", "", "", "", "ESS =", g(ess, 2)])
+    o += f"<p>Verification: ESS = Σ{Y}<sup>2</sup> − {B}<sub>0</sub>Σ{Y} − {B}<sub>1</sub>Σ{X}{Y} = {g(Syy - b0*Sy - b1*Sxy, 2)} ✓</p>"
+    o += f"<div class=ind><p>S<sub>e</sub> = √({g(ess,2)}/({n} − 2)) = √({g(ess/(n-2))}) = <b>{g(se)}</b></p><p>(S<sub>e</sub><sup>2</sup> = {g(ess/(n-2))} is the unbiased estimate of σ<sub>ε</sub><sup>2</sup>.)</p></div>"
+    o += f"<p><b>Interpretation:</b> on average, the observed {yn} values differ from the values estimated by the regression equation by about {g(se,2)} units. This is small compared with the overall spread of y (S<sub>y</sub> = {g(math.sqrt(vy),2)}), so the line fits well.</p>" if se < 0.5*math.sqrt(vy) else f"<p><b>Interpretation:</b> on average, the observed {yn} values differ from the values estimated by the regression equation by about {g(se,2)} units. Compared with the overall spread of y (S<sub>y</sub> = {g(math.sqrt(vy),2)}), this is fairly large, so estimates from the line are not very precise.</p>"
+    ans += f"<br>Standard error of estimate: S<sub>e</sub> = {g(se)}"
+
     # R2
     if want_r2:
-        yh = [b0 + b1*a for a in x]
-        tss = sum((b-yb)**2 for b in y); rss = sum((h-yb)**2 for h in yh); ess = sum((b-h)**2 for b, h in zip(y, yh))
+        tss = sum((b-yb)**2 for b in y); rss = sum((h-yb)**2 for h in yh)
         r2 = 1 - ess/tss
         o += "<h3>Coefficient of determination (R<sup>2</sup>)</h3>"
         o += "<p>R<sup>2</sup> is the proportion of the total variation in y that is explained by the regression equation (that is, by x).</p>"
