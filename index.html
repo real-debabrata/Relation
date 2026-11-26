@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correlation &amp; Regression Solver</title>
+<style>
+:root{--bg:#eef2f7;--paper:#fff;--ink:#1d2433;--navy:#1f3a63;--mut:#5d6a7e;--line:#c9d3e1;--hi:#fff3bf;--err:#b3261e;--th:#e4ebf5}
+@media(prefers-color-scheme:dark){:root{--bg:#141a26;--paper:#1c2434;--ink:#e6ebf4;--navy:#9db8e8;--mut:#9aa7bd;--line:#38465f;--hi:#3a3517;--err:#ff8a80;--th:#26324a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:900px;margin:0 auto;padding:0 16px}
+header{padding-top:28px}
+h1{font:700 1.7rem/1.2 Georgia,"Times New Roman",serif;color:var(--navy);margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.panel,.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+textarea,input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:.92rem}
+textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:4px;border:1px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer}
+button.go{background:var(--navy);color:var(--paper)}
+button:disabled{opacity:.5;cursor:wait}
+#st{color:var(--mut);font-size:.88rem}
+.sheet{font-family:Georgia,"Times New Roman",serif;line-height:1.7}
+.sheet h2{font-size:1.35rem;color:var(--navy);margin:0 0 4px}
+.sheet h3{font-size:1.1rem;color:var(--navy);margin:22px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.sheet h4{font-size:1rem;margin:14px 0 4px}
+.sheet p{margin:4px 0}
+.ind{padding-left:20px}
+.sc{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;font-size:.92rem;min-width:100%}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:right;white-space:nowrap}
+th{background:var(--th);font-weight:600}
+tr.ft td{font-weight:700;background:var(--th)}
+.ans{background:var(--hi);border:1px solid var(--navy);border-left-width:5px;border-radius:4px;padding:10px 16px;margin:16px 0 8px}
+.ans b.t{display:block;color:var(--navy)}
+.note{color:var(--mut);font-style:italic;font-size:.92rem}
+.err{color:var(--err);font-weight:600}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+@media print{body{background:#fff}header,.panel{display:none}.sheet{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Correlation &amp; Regression Solver</h1>
+<p class="sub">Enter X and Y values to get the full exam-style solution: table, correlation, regression equation, R² and remarks. Calculations run in Python (Pyodide) inside your browser.</p>
+</header>
+<main>
+<section class="panel">
+<div class="grid">
+<div><label for="xt">X values (independent)</label><textarea id="xt" placeholder="5, 6, 7, 8, 9"></textarea></div>
+<div><label for="yt">Y values (dependent)</label><textarea id="yt" placeholder="50, 45, 45, 40, 35"></textarea></div>
+<div><label for="xn">Name of X</label><input type="text" id="xn" value="Price (INR)"></div>
+<div><label for="yn">Name of Y</label><input type="text" id="yn" value="Demand (units)"></div>
+<div><label for="pt">Predict Y for X = (optional)</label><input type="number" id="pt" step="any"></div>
+<div><label for="qn">Question label (optional)</label><input type="text" id="qn" value="Question"></div>
+</div>
+<div class="row">
+<label style="margin:0;font-weight:400"><input type="checkbox" id="r2" checked> Include coefficient of determination (R²)</label>
+</div>
+<div class="row">
+<button class="go" id="go" disabled>Solve</button>
+<button id="e5" type="button">Load Q5 data</button>
+<button id="e7" type="button">Load Q7 data</button>
+<button id="pr" type="button">Print / Save PDF</button>
+<span id="st">Loading Python…</span>
+</div>
+<p class="note">Separate numbers with commas, spaces or new lines. Both lists need the same count (at least 3).</p>
+</section>
+<section id="out" aria-live="polite"></section>
+</main>
+
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
+
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+def analyze(xt, yt, xn, yn, pt, want_r2, qn):
+    try:
+        x = nums(xt); y = nums(yt)
+    except ValueError:
+        return "<p class=err>Please enter numbers only, separated by commas, spaces or new lines.</p>"
+    n = len(x)
+    if n != len(y):
+        return f"<p class=err>X has {n} values but Y has {len(y)}. Both lists must be the same length.</p>"
+    if n < 3:
+        return "<p class=err>Enter at least 3 pairs of values.</p>"
+    Sx, Sy = sum(x), sum(y)
+    Sxx, Syy = sum(a*a for a in x), sum(b*b for b in y)
+    Sxy = sum(a*b for a, b in zip(x, y))
+    xb, yb = Sx/n, Sy/n
+    vx = (Sxx - n*xb**2)/(n-1); vy = (Syy - n*yb**2)/(n-1); cxy = (Sxy - n*xb*yb)/(n-1)
+    if vx <= 1e-12 or vy <= 1e-12:
+        return "<p class=err>X or Y has no variation (all values are equal), so correlation and regression are undefined.</p>"
+    r = cxy/math.sqrt(vx*vy)
+    o = f"<div class=sheet><h2>{qn}</h2>"
+    o += f"<p>Here n = {n}. Let x = {xn} (independent variable) and y = {yn} (dependent variable).</p>"
+
+    # (a) correlation
+    o += "<h3>(a) Sample correlation coefficient</h3><h4>Step 1: Table</h4>"
+    rows = [[i+1, g(a*a), g(a), g(a*b), g(b), g(b*b)] for i, (a, b) in enumerate(zip(x, y))]
+    o += tbl(["Sl. no.", f"{X}<sup>2</sup>", X, f"{X}{Y}", Y, f"{Y}<sup>2</sup>"], rows,
+             [f"n = {n}", f"Σ{X}<sup>2</sup> = {g(Sxx)}", f"Σ{X} = {g(Sx)}", f"Σ{X}{Y} = {g(Sxy)}", f"Σ{Y} = {g(Sy)}", f"Σ{Y}<sup>2</sup> = {g(Syy)}"])
+    o += "<h4>Step 2: From the given data, we have</h4><div class=ind>"
+    o += f"<p>n = {n}</p><p>x̄ = (1/n) Σ{X} = {g(Sx)}/{n} = {g(xb)}</p><p>ȳ = (1/n) Σ{Y} = {g(Sy)}/{n} = {g(yb)}</p>"
+    o += f"<p>S<sub>x</sub><sup>2</sup> = 1/(n−1) [Σ{X}<sup>2</sup> − n x̄<sup>2</sup>] = (1/{n-1}) [{g(Sxx)} − {n}({g(xb)})<sup>2</sup>] = {g(Sxx-n*xb**2)}/{n-1} = {g(vx)}</p>"
+    o += f"<p>S<sub>y</sub><sup>2</sup> = 1/(n−1) [Σ{Y}<sup>2</sup> − n ȳ<sup>2</sup>] = (1/{n-1}) [{g(Syy)} − {n}({g(yb)})<sup>2</sup>] = {g(Syy-n*yb**2)}/{n-1} = {g(vy)}</p>"
+    o += f"<p>S<sub>xy</sub> = 1/(n−1) [Σ{X}{Y} − n x̄ ȳ] = (1/{n-1}) [{g(Sxy)} − {n}({g(xb)})({g(yb)})] = {g(Sxy-n*xb*yb)}/{n-1} = {g(cxy)}</p></div>"
+    o += "<h4>Step 3: Now,</h4><div class=ind>"
+    o += f"<p>{R} = S<sub>xy</sub> / √(S<sub>x</sub><sup>2</sup> · S<sub>y</sub><sup>2</sup>)</p>"
+    o += f"<p>= {g(cxy)} / √({g(vx)} × {g(vy)})</p><p>= {g(cxy)} / {g(math.sqrt(vx*vy))}</p>"
+    o += f"<p>= <b>{g(r)}</b> {'&gt;' if r > 0 else '&lt;'} 0</p></div>"
+    sg = "positively" if r > 0 else "negatively"
+    o += f"<p>⇒ {xn} and {yn} are {strength(r)} {sg} correlated.</p>"
+
+    # (b) regression
+    den = Sx*Sx - n*Sxx; num = Sx*Sy - n*Sxy
+    b1 = num/den; b0 = (Sy - b1*Sx)/n
+    o += f"<h3>(b) Regression equation</h3><p><b>Model:</b> {Y} = β<sub>0</sub> + β<sub>1</sub>{X} + ε<sub>i</sub>, where ε<sub>i</sub> ~ N(0, σ<sub>ε</sub><sup>2</sup>)</p>"
+    o += f"<p><b>Under the OLS method, the normal equations are</b></p><div class=ind><p>Σ{Y} = nβ<sub>0</sub> + β<sub>1</sub> Σ{X} —— (1a)</p><p>Σ{X}{Y} = β<sub>0</sub> Σ{X} + β<sub>1</sub> Σ{X}<sup>2</sup> —— (1b)</p></div>"
+    o += f"<p><b>Putting the values,</b></p><div class=ind><p>{g(Sy)} = {n}β<sub>0</sub> + {g(Sx)}β<sub>1</sub> —— (1a)′</p><p>{g(Sxy)} = {g(Sx)}β<sub>0</sub> + {g(Sxx)}β<sub>1</sub> —— (1b)′</p></div>"
+    o += f"<p><b>(1a)′ × {g(Sx)} − (1b)′ × {n} yields</b></p><div class=ind>"
+    o += f"<p>{g(Sy)} × {g(Sx)} = {n} × {g(Sx)} β<sub>0</sub> + {g(Sx)} × {g(Sx)} β<sub>1</sub> ⇒ {g(Sy*Sx)} = {g(n*Sx)}β<sub>0</sub> + {g(Sx*Sx)}β<sub>1</sub></p>"
+    o += f"<p>{g(Sxy)} × {n} = {g(Sx)} × {n} β<sub>0</sub> + {g(Sxx)} × {n} β<sub>1</sub> ⇒ {g(Sxy*n)} = {g(n*Sx)}β<sub>0</sub> + {g(Sxx*n)}β<sub>1</sub></p>"
+    o += f"<p>Subtracting: {g(num)} = {g(den)} β<sub>1</sub></p>"
+    o += f"<p>∴ {B}<sub>1</sub> = {g(num)}/{g(den)} = <b>{g(b1)}</b></p>"
+    o += f"<p>{B}<sub>0</sub> = (Σ{Y} − {B}<sub>1</sub> Σ{X})/n = ({g(Sy)} − ({g(b1)}) × {g(Sx)})/{n} = <b>{g(b0)}</b></p></div>"
+    eq = f"{YH} = {g(b0)} {'+' if b1 >= 0 else '−'} {g(abs(b1))} x<sub>i</sub>"
+    o += f"<p><b>Hence, the estimated equation becomes</b></p><div class=ind><p>{YH} = {B}<sub>0</sub> + {B}<sub>1</sub>{X}</p><p>or, <b>{eq}</b></p></div>"
+    o += f"<p>Since {B}<sub>1</sub> {'&gt;' if b1 > 0 else '&lt;'} 0, {yn} {'rises' if b1 > 0 else 'falls'} by about {g(abs(b1),3)} units, on average, for every 1-unit rise in {xn}.</p>"
+
+    ans = f"<b class=t>Answer</b>(a) {R} = {g(r)} ({strength(r)} {sg} correlated)<br>(b) {eq}"
+
+    # (c) prediction
+    if pt.strip():
+        try:
+            px = float(pt); yp = b0 + b1*px
+            o += f"<h3>(c) Estimated {yn} when x = {g(px)}</h3><div class=ind><p>{YH} = {g(b0)} {'+' if b1 >= 0 else '−'} {g(abs(b1))} ({g(px)}) = <b>{g(yp, 2)}</b></p></div>"
+            ans += f"<br>(c) Estimated {yn} at x = {g(px)} ≈ {g(yp, 2)}"
+            if px < min(x) or px > max(x):
+                o += f"<p class=note>Note: x = {g(px)} lies outside the observed range ({g(min(x))}–{g(max(x))}), so this estimate is an extrapolation and should be treated with caution.</p>"
+        except ValueError:
+            pass
+
+    # R2
+    if want_r2:
+        yh = [b0 + b1*a for a in x]
+        tss = sum((b-yb)**2 for b in y); rss = sum((h-yb)**2 for h in yh); ess = sum((b-h)**2 for b, h in zip(y, yh))
+        r2 = 1 - ess/tss
+        o += "<h3>Coefficient of determination (R<sup>2</sup>)</h3>"
+        o += "<p>R<sup>2</sup> is the proportion of the total variation in y that is explained by the regression equation (that is, by x).</p>"
+        o += f"<p><b>Formulas</b></p><div class=ind><p>TSS = Σ({Y} − ȳ)<sup>2</sup> (Total sum of squares)</p><p>RSS = Σ({YH}<sub>i</sub> − ȳ)<sup>2</sup> (Regression sum of squares)</p><p>ESS = Σ({Y} − {YH}<sub>i</sub>)<sup>2</sup> (Error sum of squares)</p><p>TSS = RSS + ESS &nbsp;&nbsp; R<sup>2</sup> = RSS/TSS = 1 − ESS/TSS</p></div>"
+        o += f"<h4>Calculation table (unrounded coefficients used)</h4>"
+        rows = [[i+1, g(a), g(b), g(h, 2), g(yb), g((b-yb)**2, 2), g((h-yb)**2, 2), g((b-h)**2, 2)] for i, (a, b, h) in enumerate(zip(x, y, yh))]
+        o += tbl(["Sl. no.", X, Y, f"{YH}<sub>i</sub>", "ȳ", f"({Y} − ȳ)<sup>2</sup>", f"({YH}<sub>i</sub> − ȳ)<sup>2</sup>", f"({Y} − {YH}<sub>i</sub>)<sup>2</sup>"], rows,
+                 ["", "", f"Σ{Y} = {g(Sy)}", "", "", f"TSS = {g(tss,2)}", f"RSS = {g(rss,2)}", f"ESS = {g(ess,2)}"])
+        o += f"<p>Check: TSS = RSS + ESS ⇒ {g(rss,2)} + {g(ess,2)} = {g(tss,2)} ✓</p>"
+        o += f"<p>R<sup>2</sup> = 1 − ESS/TSS = 1 − {g(ess,2)}/{g(tss,2)} = 1 − {g(ess/tss)} = <b>{g(r2)} = {g(r2*100,2)}%</b></p>"
+        o += f"<p>Verification: R<sup>2</sup> = RSS/TSS = {g(rss/tss)} ✓, and also R<sup>2</sup> = {R}<sup>2</sup> = ({g(r)})<sup>2</sup> = {g(r*r)} ✓</p>"
+        o += "<p class=note>Do not take a square root at the end; that would give r, not R<sup>2</sup>.</p>"
+        fit = "excellent" if r2 >= .9 else "good" if r2 >= .7 else "moderate" if r2 >= .5 else "weak"
+        o += f"<h4>Interpretation</h4><p>R<sup>2</sup> = {g(r2)} means that {g(r2*100,2)}% of the variation in {yn} is explained by {xn} through the estimated regression equation {eq}. The remaining {g(100-r2*100,2)}% is due to other factors and random error. The fit is {fit}"
+        o += ", so the equation can be used reliably for estimation.</p>" if r2 >= .7 else ", so estimates from the equation should be used with caution.</p>"
+        ans += f"<br>TSS = {g(tss,2)}, RSS = {g(rss,2)}, ESS = {g(ess,2)}<br>R<sup>2</sup> = {g(r2)} ({g(r2*100,2)}%)"
+
+    if n < 5:
+        o += "<p class=note>Note: with very few observations the results are not statistically reliable.</p>"
+    return o + f"<div class=ans>{ans}</div></div>"
+</script>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let analyze;
+(async () => {
+  try {
+    const py = await loadPyodide();
+    py.runPython($('py').textContent);
+    analyze = py.globals.get('analyze');
+    $('go').disabled = false;
+    $('st').textContent = 'Python ready.';
+  } catch (e) {
+    $('st').textContent = 'Could not load Python. Check your internet connection and reload.';
+  }
+})();
+$('go').onclick = () => {
+  try {
+    $('out').innerHTML = analyze($('xt').value, $('yt').value, $('xn').value || 'X', $('yn').value || 'Y', $('pt').value, $('r2').checked, $('qn').value || 'Solution');
+    $('out').scrollIntoView({behavior: 'smooth'});
+  } catch (e) {
+    $('out').innerHTML = '<p class="err">Something went wrong: ' + e.message + '</p>';
+  }
+};
+const load = (x, y, xn, yn, p, q) => {
+  $('xt').value = x; $('yt').value = y; $('xn').value = xn; $('yn').value = yn; $('pt').value = p; $('qn').value = q;
+};
+$('e5').onclick = () => load('5 6 7 8 9 10 11 12 13 14', '50 45 45 40 35 30 25 25 20 20', 'Price (INR)', 'Demand (units)', '', 'Question 5');
+$('e7').onclick = () => load('10 15 25 70 100', '100 120 145 250 400', 'Advertisement expenditure (INR ’000)', 'Chocolates sold (units ’000)', '120', 'Question 7');
+$('pr').onclick = () => window.print();
+</script>
+</body>
+</html>
