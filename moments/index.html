@@ -1,1 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moments, skewness and kurtosis | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+def grp(cls, fq, inc):
+    L = [l for l in cls.strip().splitlines() if l.strip()]; f = nums(fq)
+    if len(L) != len(f) or len(L) < 2: return None
+    lo = []; hi = []
+    for l in L:
+        s = re.split(r"\s+to\s+", l.strip()) if " to " in l else re.split(r"(?<=\d)\s*[-–]\s*", l.strip())
+        lo.append(float(s[0].replace("−", "-"))); hi.append(float(s[1]))
+    cf = (lo[1]-hi[0])/2 if inc else 0
+    return [a-cf for a in lo], [b+cf for b in hi], f, cf
+BAD = "Enter one class per line (like 5-9) and one frequency per class, at least 2 classes."
+def mom(cls, fq, inc, qn):
+    G = grp(cls, fq, inc)
+    if not G: return E(BAD)
+    lo, hi, f, cf = G; n = len(f); N = sum(f); mid = [(a+b)/2 for a, b in zip(lo, hi)]
+    S = [sum(f[i]*mid[i]**r for i in range(n)) for r in (1, 2, 3, 4)]
+    o = Pp(f"Mid-values are taken from the exclusive classes{' (inclusive classes converted with CF = ' + g(cf) + ')' if inc else ''}.")
+    o += tbl(["Class", "f<sub>i</sub>", u("x"), f"f<sub>i</sub>{u('x')}", f"f<sub>i</sub>{u('x')}<sup>2</sup>", f"f<sub>i</sub>{u('x')}<sup>3</sup>", f"f<sub>i</sub>{u('x')}<sup>4</sup>"],
+             [[f"{g(lo[i])}–{g(hi[i])}", g(f[i]), g(mid[i]), g(f[i]*mid[i]), g(f[i]*mid[i]**2), g(f[i]*mid[i]**3, 2), g(f[i]*mid[i]**4, 2)] for i in range(n)],
+             [f"N = {g(N)}", "", "", g(S[0]), g(S[1]), g(S[2], 2), g(S[3], 2)])
+    m1, m2, m3, m4 = [s/N for s in S]
+    c2 = m2-m1**2; c3 = m3-3*m2*m1+2*m1**3; c4 = m4-4*m3*m1+6*m2*m1**2-3*m1**4
+    o += H("Raw moments (1st step)") + ind("μ′<sub>r</sub> = Σf<sub>i</sub>x<sub>i</sub><sup>r</sup>/N", f"μ′<sub>1</sub> = {g(m1,2)}, μ′<sub>2</sub> = {g(m2,2)}, μ′<sub>3</sub> = {g(m3,2)}, μ′<sub>4</sub> = {g(m4,2)}")
+    o += H("Central moments (2nd step)") + ind("μ<sub>1</sub> = 0", f"μ<sub>2</sub> = μ′<sub>2</sub> − (μ′<sub>1</sub>)<sup>2</sup> = <b>{g(c2,2)}</b>", f"μ<sub>3</sub> = μ′<sub>3</sub> − 3μ′<sub>2</sub>μ′<sub>1</sub> + 2(μ′<sub>1</sub>)<sup>3</sup> = <b>{g(c3,2)}</b>", f"μ<sub>4</sub> = μ′<sub>4</sub> − 4μ′<sub>3</sub>μ′<sub>1</sub> + 6μ′<sub>2</sub>(μ′<sub>1</sub>)<sup>2</sup> − 3(μ′<sub>1</sub>)<sup>4</sup> = <b>{g(c4,2)}</b>")
+    o += Pp("<span class=note>Unrounded raw moments are used, so the last digits can differ slightly from a hand calculation with rounded values.</span>")
+    sd = math.sqrt(c2); b1 = c3**2/c2**3; g1 = math.copysign(math.sqrt(b1), c3); b2 = c4/c2**2
+    sk = "symmetric" if abs(g1) < 1e-9 else "positively skewed" if g1 > 0 else "negatively skewed"
+    ku = "mesokurtic" if abs(b2-3) < 0.005 else "leptokurtic (peaked)" if b2 > 3 else "platykurtic (flatter than normal)"
+    o += H("Dispersion, skewness and kurtosis") + ind(f"Sd = √μ<sub>2</sub> = <b>{g(sd,2)}</b>" + (f", CV = Sd/x̄ = {g(sd/m1,2)}" if m1 else ""),
+        f"β<sub>1</sub> = μ<sub>3</sub><sup>2</sup>/μ<sub>2</sub><sup>3</sup> = {g(b1,4)}, γ<sub>1</sub> = ±√β<sub>1</sub> = <b>{g(g1,3)}</b> ⇒ {sk}",
+        f"β<sub>2</sub> = μ<sub>4</sub>/μ<sub>2</sub><sup>2</sup> = <b>{g(b2,2)}</b> ⇒ {ku}")
+    return shell(qn, o, f"Mean = {g(m1,2)}, μ<sub>2</sub> = {g(c2,2)}, μ<sub>3</sub> = {g(c3,2)}, μ<sub>4</sub> = {g(c4,2)}<br>γ<sub>1</sub> = {g(g1,3)} ({sk}), β<sub>2</sub> = {g(b2,2)} ({ku})")</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "moments", "t": "Moments, skewness and kurtosis", "dt": "Lectures 04/08 – 08/08/26", "d": "Raw and central moments μ′₁–μ′₄, μ₁–μ₄, Sd, CV, β₁, γ₁ and β₂ for grouped data.", "fn": "mom", "h": "One class per line, for example 5-9 (write negative limits as -0.5 to 2.5). Frequencies go in the same order. Tick the box when classes are inclusive (5-9, 10-14, …).", "f": [["cls", "Classes", "a", "5-9\n10-14\n15-19\n20-24\n25-29"], ["fq", "Frequencies", "a", "3 7 10 8 2"], ["inc", "Classes are inclusive", "c", true], ["qn", "Question label", "t", "Ex. 1"]], "ex": [["Load unequal-width example", {"cls": "5-9\n10-14\n15-24\n25-44\n45-64", "fq": "2 4 10 24 20"}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
