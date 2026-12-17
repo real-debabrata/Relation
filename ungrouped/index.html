@@ -1,1 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ungrouped data | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+
+def ug(xt, qn):
+    x = nums(xt); n = len(x)
+    if n < 2: return E("Enter at least 2 observations.")
+    s = sum(x); m = s/n; xs = sorted(x)
+    me = xs[n//2] if n % 2 else (xs[n//2-1]+xs[n//2])/2
+    cnt = {v: x.count(v) for v in xs}; mx = max(cnt.values()); modes = [v for v in cnt if cnt[v] == mx]
+    o = Pp(f"Data: n = {n}. In ascending order: " + ", ".join(g(v) for v in xs))
+    o += H("Central tendency") + f"<h4>Arithmetic mean</h4>" + ind(f"x̄ = Σ{u('x')}/n = {g(s)}/{n} = <b>{g(m)}</b>")
+    if n % 2: o += "<h4>Median</h4>" + ind(f"n = {n} is odd, Me = x<sub>(n+1)/2</sub> = x<sub>{(n+1)//2}</sub> = <b>{g(me)}</b>")
+    else: o += "<h4>Median</h4>" + ind(f"n = {n} is even, Me = (x<sub>n/2</sub> + x<sub>n/2+1</sub>)/2 = (x<sub>{n//2}</sub> + x<sub>{n//2+1}</sub>)/2 = ({g(xs[n//2-1])} + {g(xs[n//2])})/2 = <b>{g(me)}</b>")
+    mo = "no mode (no value repeats)" if mx == 1 else ("Mo = " + " and ".join(g(v) for v in modes) + (" (bimodal)" if len(modes) == 2 else ""))
+    o += "<h4>Mode</h4>" + ind(f"{mo}")
+    ans = f"Mean = {g(m)}, Median = {g(me)}, {mo}"
+    if min(x) > 0:
+        gm = math.exp(sum(math.log(v) for v in x)/n); hs = sum(1/v for v in x); hm = n/hs
+        o += "<h4>Geometric and harmonic means</h4>" + ind(f"x̄<sub>g</sub> = (x<sub>1</sub>x<sub>2</sub>···x<sub>n</sub>)<sup>1/n</sup> = <b>{g(gm)}</b>", f"x̄<sub>h</sub> = n/Σ(1/{u('x')}) = {n}/{g(hs)} = <b>{g(hm)}</b>", f"Check: AM ≥ GM ≥ HM ⇒ {g(m)} ≥ {g(gm)} ≥ {g(hm)} ✓")
+        ans += f"<br>GM = {g(gm)}, HM = {g(hm)}"
+    d = [abs(v-m) for v in x]; sq = [(v-m)**2 for v in x]; var = sum(sq)/n; sd = math.sqrt(var)
+    mdm = sum(d)/n; mdme = sum(abs(v-me) for v in x)/n
+    o += H("Dispersion") + tbl(["Sl. no.", u("x"), f"|{u('x')} − x̄|", f"({u('x')} − x̄)<sup>2</sup>"], [[i+1, g(a), g(b, 3), g(c, 3)] for i, (a, b, c) in enumerate(zip(x, d, sq))], ["", f"Σ = {g(s)}", g(sum(d), 3), g(sum(sq), 3)])
+    o += ind(f"Range = max − min = {g(max(x))} − {g(min(x))} = <b>{g(max(x)-min(x))}</b>",
+             f"MD<sub>x̄</sub> = (1/n) Σ|{u('x')} − x̄| = {g(sum(d),3)}/{n} = <b>{g(mdm)}</b>",
+             f"MD<sub>Me</sub> = (1/n) Σ|{u('x')} − Me| = <b>{g(mdme)}</b>",
+             f"Var(x) = (1/n) Σ({u('x')} − x̄)<sup>2</sup> = {g(sum(sq),3)}/{n} = <b>{g(var)}</b>",
+             f"Sd = √Var(x) = √{g(var)} = <b>{g(sd)}</b>")
+    ans += f"<br>Range = {g(max(x)-min(x))}, MD(mean) = {g(mdm)}, Var = {g(var)}, Sd = {g(sd)}"
+    if m != 0:
+        o += ind(f"CV = Sd/x̄ = {g(sd)}/{g(m)} = <b>{g(sd/m)}</b>"); ans += f", CV = {g(sd/m)}"
+    return shell(qn, o, ans)</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "ungrouped", "t": "Ungrouped data", "dt": "Lectures 14/07 – 24/08/26", "d": "Mean, median, mode, AM·GM·HM, range, mean deviation, variance, SD and CV of a list of observations.", "fn": "ug", "h": "Separate numbers with commas, spaces or new lines.", "f": [["xt", "Observations", "a", "1, 3, 5, 7, 9, 4, 7, 4"], ["qn", "Question label", "t", "Ex. 1"]], "ex": [["Load 15-value example", {"xt": "1 1 1 2 2 3 3 3 3 4 5 5 5 6 6"}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
