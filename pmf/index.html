@@ -1,1 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mean and S.D. of a probability function | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+
+def pmf(xt, pt, qn):
+    x = nums(xt); p = nums(pt)
+    if len(x) != len(p) or len(x) < 2: return E("Enter the same number of x values and probabilities.")
+    s = sum(p)
+    o = Pp(f"(i) P(x) ≥ 0 for all x: {'yes' if min(p) >= 0 else 'no'}", f"(ii) ΣP(x) = {' + '.join(g(v) for v in p)} = {g(s)}")
+    if min(p) < 0 or abs(s-1) > 1e-9: return shell(qn, o, "Not a probability mass function (probabilities must be non-negative and add to 1), so the mean and S.D. cannot be found.")
+    o += Pp("⇒ P(x) is a pmf.")
+    m = sum(a*b for a, b in zip(x, p)); m2 = sum(a*a*b for a, b in zip(x, p)); var = m2-m*m
+    o += tbl(["x", "P(x)", "x·P(x)", "x<sup>2</sup>·P(x)"], [[g(a), g(b), g(a*b), g(a*a*b)] for a, b in zip(x, p)], ["", g(s), g(m), g(m2)])
+    o += ind(f"μ′<sub>1</sub> = E(x) = Σ x P(x) = <b>{g(m)}</b>", f"μ′<sub>2</sub> = E(x<sup>2</sup>) = Σ x<sup>2</sup> P(x) = {g(m2)}", f"σ<sup>2</sup> = E(x<sup>2</sup>) − {{E(x)}}<sup>2</sup> = {g(m2)} − ({g(m)})<sup>2</sup> = <b>{g(var)}</b>", f"Sd(x) = √{g(var)} = <b>{g(math.sqrt(var))}</b>")
+    return shell(qn, o, f"Mean = {g(m)}, S.D. = {g(math.sqrt(var))}")</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "pmf", "t": "Mean and S.D. of a probability function", "dt": "Past paper 2024, Q9(a)", "d": "Check that P(x) is a pmf, then find E(x), E(x²), variance and standard deviation.", "fn": "pmf", "h": "Enter the x values and their probabilities in the same order.", "f": [["xt", "x values", "t", "-5 -1 0 1"], ["pt", "P(x)", "t", "0.1 0.5 0.2 0.2"], ["qn", "Question label", "t", "Question 9(a)"]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
