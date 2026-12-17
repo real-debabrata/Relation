@@ -1,1 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correlation and regression | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+def analyze(xt, yt, xn, yn, pt, want_r2, qn):
+    try:
+        x = nums(xt); y = nums(yt)
+    except ValueError:
+        return "<p class=err>Please enter numbers only, separated by commas, spaces or new lines.</p>"
+    n = len(x)
+    if n != len(y):
+        return f"<p class=err>X has {n} values but Y has {len(y)}. Both lists must be the same length.</p>"
+    if n < 3:
+        return "<p class=err>Enter at least 3 pairs of values.</p>"
+    Sx, Sy = sum(x), sum(y)
+    Sxx, Syy = sum(a*a for a in x), sum(b*b for b in y)
+    Sxy = sum(a*b for a, b in zip(x, y))
+    xb, yb = Sx/n, Sy/n
+    vx = (Sxx - n*xb**2)/(n-1); vy = (Syy - n*yb**2)/(n-1); cxy = (Sxy - n*xb*yb)/(n-1)
+    if vx <= 1e-12 or vy <= 1e-12:
+        return "<p class=err>X or Y has no variation (all values are equal), so correlation and regression are undefined.</p>"
+    r = cxy/math.sqrt(vx*vy)
+    o = f"<div class=sheet><h2>{qn}</h2>"
+    o += f"<p>Here n = {n}. Let x = {xn} (independent variable) and y = {yn} (dependent variable).</p>"
+
+    # (a) correlation
+    o += "<h3>(a) Sample correlation coefficient</h3><h4>Step 1: Table</h4>"
+    rows = [[i+1, g(a*a), g(a), g(a*b), g(b), g(b*b)] for i, (a, b) in enumerate(zip(x, y))]
+    o += tbl(["Sl. no.", f"{X}<sup>2</sup>", X, f"{X}{Y}", Y, f"{Y}<sup>2</sup>"], rows,
+             [f"n = {n}", f"Σ{X}<sup>2</sup> = {g(Sxx)}", f"Σ{X} = {g(Sx)}", f"Σ{X}{Y} = {g(Sxy)}", f"Σ{Y} = {g(Sy)}", f"Σ{Y}<sup>2</sup> = {g(Syy)}"])
+    o += "<h4>Step 2: From the given data, we have</h4><div class=ind>"
+    o += f"<p>n = {n}</p><p>x̄ = (1/n) Σ{X} = {g(Sx)}/{n} = {g(xb)}</p><p>ȳ = (1/n) Σ{Y} = {g(Sy)}/{n} = {g(yb)}</p>"
+    o += f"<p>S<sub>x</sub><sup>2</sup> = 1/(n−1) [Σ{X}<sup>2</sup> − n x̄<sup>2</sup>] = (1/{n-1}) [{g(Sxx)} − {n}({g(xb)})<sup>2</sup>] = {g(Sxx-n*xb**2)}/{n-1} = {g(vx)}</p>"
+    o += f"<p>S<sub>y</sub><sup>2</sup> = 1/(n−1) [Σ{Y}<sup>2</sup> − n ȳ<sup>2</sup>] = (1/{n-1}) [{g(Syy)} − {n}({g(yb)})<sup>2</sup>] = {g(Syy-n*yb**2)}/{n-1} = {g(vy)}</p>"
+    o += f"<p>S<sub>xy</sub> = 1/(n−1) [Σ{X}{Y} − n x̄ ȳ] = (1/{n-1}) [{g(Sxy)} − {n}({g(xb)})({g(yb)})] = {g(Sxy-n*xb*yb)}/{n-1} = {g(cxy)}</p></div>"
+    o += "<h4>Step 3: Now,</h4><div class=ind>"
+    o += f"<p>{R} = S<sub>xy</sub> / √(S<sub>x</sub><sup>2</sup> · S<sub>y</sub><sup>2</sup>)</p>"
+    o += f"<p>= {g(cxy)} / √({g(vx)} × {g(vy)})</p><p>= {g(cxy)} / {g(math.sqrt(vx*vy))}</p>"
+    o += f"<p>= <b>{g(r)}</b> {'&gt;' if r > 0 else '&lt;'} 0</p></div>"
+    sg = "positively" if r > 0 else "negatively"
+    o += f"<p>⇒ {xn} and {yn} are {strength(r)} {sg} correlated.</p>"
+
+    # (b) regression
+    den = Sx*Sx - n*Sxx; num = Sx*Sy - n*Sxy
+    b1 = num/den; b0 = (Sy - b1*Sx)/n
+    o += f"<h3>(b) Regression equation</h3><p><b>Model:</b> {Y} = β<sub>0</sub> + β<sub>1</sub>{X} + ε<sub>i</sub>, where ε<sub>i</sub> ~ N(0, σ<sub>ε</sub><sup>2</sup>)</p>"
+    o += f"<p><b>Under the OLS method, the normal equations are</b></p><div class=ind><p>Σ{Y} = nβ<sub>0</sub> + β<sub>1</sub> Σ{X} —— (1a)</p><p>Σ{X}{Y} = β<sub>0</sub> Σ{X} + β<sub>1</sub> Σ{X}<sup>2</sup> —— (1b)</p></div>"
+    o += f"<p><b>Putting the values,</b></p><div class=ind><p>{g(Sy)} = {n}β<sub>0</sub> + {g(Sx)}β<sub>1</sub> —— (1a)′</p><p>{g(Sxy)} = {g(Sx)}β<sub>0</sub> + {g(Sxx)}β<sub>1</sub> —— (1b)′</p></div>"
+    o += f"<p><b>(1a)′ × {g(Sx)} − (1b)′ × {n} yields</b></p><div class=ind>"
+    o += f"<p>{g(Sy)} × {g(Sx)} = {n} × {g(Sx)} β<sub>0</sub> + {g(Sx)} × {g(Sx)} β<sub>1</sub> ⇒ {g(Sy*Sx)} = {g(n*Sx)}β<sub>0</sub> + {g(Sx*Sx)}β<sub>1</sub></p>"
+    o += f"<p>{g(Sxy)} × {n} = {g(Sx)} × {n} β<sub>0</sub> + {g(Sxx)} × {n} β<sub>1</sub> ⇒ {g(Sxy*n)} = {g(n*Sx)}β<sub>0</sub> + {g(Sxx*n)}β<sub>1</sub></p>"
+    o += f"<p>Subtracting: {g(num)} = {g(den)} β<sub>1</sub></p>"
+    o += f"<p>∴ {B}<sub>1</sub> = {g(num)}/{g(den)} = <b>{g(b1)}</b></p>"
+    o += f"<p>{B}<sub>0</sub> = (Σ{Y} − {B}<sub>1</sub> Σ{X})/n = ({g(Sy)} − ({g(b1)}) × {g(Sx)})/{n} = <b>{g(b0)}</b></p></div>"
+    eq = f"{YH} = {g(b0)} {'+' if b1 >= 0 else '−'} {g(abs(b1))} x<sub>i</sub>"
+    o += f"<p><b>Hence, the estimated equation becomes</b></p><div class=ind><p>{YH} = {B}<sub>0</sub> + {B}<sub>1</sub>{X}</p><p>or, <b>{eq}</b></p></div>"
+    o += f"<p>Since {B}<sub>1</sub> {'&gt;' if b1 > 0 else '&lt;'} 0, {yn} {'rises' if b1 > 0 else 'falls'} by about {g(abs(b1),3)} units, on average, for every 1-unit rise in {xn}.</p>"
+
+    ans = f"<b class=t>Answer</b>(a) {R} = {g(r)} ({strength(r)} {sg} correlated)<br>(b) {eq}"
+
+    # (c) prediction
+    if pt.strip():
+        try:
+            px = float(pt); yp = b0 + b1*px
+            o += f"<h3>(c) Estimated {yn} when x = {g(px)}</h3><div class=ind><p>{YH} = {g(b0)} {'+' if b1 >= 0 else '−'} {g(abs(b1))} ({g(px)}) = <b>{g(yp, 2)}</b></p></div>"
+            ans += f"<br>(c) Estimated {yn} at x = {g(px)} ≈ {g(yp, 2)}"
+            if px < min(x) or px > max(x):
+                o += f"<p class=note>Note: x = {g(px)} lies outside the observed range ({g(min(x))}–{g(max(x))}), so this estimate is an extrapolation and should be treated with caution.</p>"
+        except ValueError:
+            pass
+
+    # Standard error of estimate
+    yh = [b0 + b1*a for a in x]
+    ess = sum((b-h)**2 for b, h in zip(y, yh))
+    se = math.sqrt(ess/(n-2))
+    o += "<h3>Standard error of estimate</h3>"
+    o += f"<p>It measures the average scatter of the observed {Y} values around the estimated regression line.</p><div class=ind><p>S<sub>e</sub> = √[ Σ({Y} − {YH}<sub>i</sub>)<sup>2</sup> / (n − 2) ] = √[ ESS / (n − 2) ]</p></div>"
+    rows = [[i+1, g(a), g(b), g(h, 2), g(b-h, 2), g((b-h)**2, 2)] for i, (a, b, h) in enumerate(zip(x, y, yh))]
+    o += tbl(["Sl. no.", X, Y, f"{YH}<sub>i</sub>", f"{Y} − {YH}<sub>i</sub>", f"({Y} − {YH}<sub>i</sub>)<sup>2</sup>"], rows,
+             ["", "", "", "", "ESS =", g(ess, 2)])
+    o += f"<p>Verification: ESS = Σ{Y}<sup>2</sup> − {B}<sub>0</sub>Σ{Y} − {B}<sub>1</sub>Σ{X}{Y} = {g(Syy - b0*Sy - b1*Sxy, 2)} ✓</p>"
+    o += f"<div class=ind><p>S<sub>e</sub> = √({g(ess,2)}/({n} − 2)) = √({g(ess/(n-2))}) = <b>{g(se)}</b></p><p>(S<sub>e</sub><sup>2</sup> = {g(ess/(n-2))} is the unbiased estimate of σ<sub>ε</sub><sup>2</sup>.)</p></div>"
+    o += f"<p><b>Interpretation:</b> on average, the observed {yn} values differ from the values estimated by the regression equation by about {g(se,2)} units. This is small compared with the overall spread of y (S<sub>y</sub> = {g(math.sqrt(vy),2)}), so the line fits well.</p>" if se < 0.5*math.sqrt(vy) else f"<p><b>Interpretation:</b> on average, the observed {yn} values differ from the values estimated by the regression equation by about {g(se,2)} units. Compared with the overall spread of y (S<sub>y</sub> = {g(math.sqrt(vy),2)}), this is fairly large, so estimates from the line are not very precise.</p>"
+    ans += f"<br>Standard error of estimate: S<sub>e</sub> = {g(se)}"
+
+    # R2
+    if want_r2:
+        tss = sum((b-yb)**2 for b in y); rss = sum((h-yb)**2 for h in yh)
+        r2 = 1 - ess/tss
+        o += "<h3>Coefficient of determination (R<sup>2</sup>)</h3>"
+        o += "<p>R<sup>2</sup> is the proportion of the total variation in y that is explained by the regression equation (that is, by x).</p>"
+        o += f"<p><b>Formulas</b></p><div class=ind><p>TSS = Σ({Y} − ȳ)<sup>2</sup> (Total sum of squares)</p><p>RSS = Σ({YH}<sub>i</sub> − ȳ)<sup>2</sup> (Regression sum of squares)</p><p>ESS = Σ({Y} − {YH}<sub>i</sub>)<sup>2</sup> (Error sum of squares)</p><p>TSS = RSS + ESS &nbsp;&nbsp; R<sup>2</sup> = RSS/TSS = 1 − ESS/TSS</p></div>"
+        o += f"<h4>Calculation table (unrounded coefficients used)</h4>"
+        rows = [[i+1, g(a), g(b), g(h, 2), g(yb), g((b-yb)**2, 2), g((h-yb)**2, 2), g((b-h)**2, 2)] for i, (a, b, h) in enumerate(zip(x, y, yh))]
+        o += tbl(["Sl. no.", X, Y, f"{YH}<sub>i</sub>", "ȳ", f"({Y} − ȳ)<sup>2</sup>", f"({YH}<sub>i</sub> − ȳ)<sup>2</sup>", f"({Y} − {YH}<sub>i</sub>)<sup>2</sup>"], rows,
+                 ["", "", f"Σ{Y} = {g(Sy)}", "", "", f"TSS = {g(tss,2)}", f"RSS = {g(rss,2)}", f"ESS = {g(ess,2)}"])
+        o += f"<p>Check: TSS = RSS + ESS ⇒ {g(rss,2)} + {g(ess,2)} = {g(tss,2)} ✓</p>"
+        o += f"<p>R<sup>2</sup> = 1 − ESS/TSS = 1 − {g(ess,2)}/{g(tss,2)} = 1 − {g(ess/tss)} = <b>{g(r2)} = {g(r2*100,2)}%</b></p>"
+        o += f"<p>Verification: R<sup>2</sup> = RSS/TSS = {g(rss/tss)} ✓, and also R<sup>2</sup> = {R}<sup>2</sup> = ({g(r)})<sup>2</sup> = {g(r*r)} ✓</p>"
+        o += "<p class=note>Do not take a square root at the end; that would give r, not R<sup>2</sup>.</p>"
+        fit = "excellent" if r2 >= .9 else "good" if r2 >= .7 else "moderate" if r2 >= .5 else "weak"
+        o += f"<h4>Interpretation</h4><p>R<sup>2</sup> = {g(r2)} means that {g(r2*100,2)}% of the variation in {yn} is explained by {xn} through the estimated regression equation {eq}. The remaining {g(100-r2*100,2)}% is due to other factors and random error. The fit is {fit}"
+        o += ", so the equation can be used reliably for estimation.</p>" if r2 >= .7 else ", so estimates from the equation should be used with caution.</p>"
+        ans += f"<br>TSS = {g(tss,2)}, RSS = {g(rss,2)}, ESS = {g(ess,2)}<br>R<sup>2</sup> = {g(r2)} ({g(r2*100,2)}%)"
+
+    if n < 5:
+        o += "<p class=note>Note: with very few observations the results are not statistically reliable.</p>"
+    return o + f"<div class=ans>{ans}</div></div>"
+</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "regression", "t": "Correlation and regression", "dt": "Lectures 31/08 – 10/09/26", "d": "Sample correlation, OLS regression equation, standard error of estimate and R² with full tables.", "fn": "analyze", "h": "Separate numbers with commas, spaces or new lines. Both lists need the same count (at least 3).", "f": [["xt", "X values (independent)", "a", "5, 6, 7, 8, 9, 10, 11, 12, 13, 14"], ["yt", "Y values (dependent)", "a", "50, 45, 45, 40, 35, 30, 25, 25, 20, 20"], ["xn", "Name of X", "t", "Price (INR)"], ["yn", "Name of Y", "t", "Demand (units)"], ["pt", "Predict Y for X = (optional)", "t", ""], ["qn", "Question label", "t", "Question 5"], ["r2", "Include coefficient of determination (R²)", "c", true]], "ex": [["Load Q7 data", {"xt": "10 15 25 70 100", "yt": "100 120 145 250 400", "xn": "Advertisement expenditure (INR ’000)", "yn": "Chocolates sold (units ’000)", "pt": "120", "qn": "Question 7"}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
