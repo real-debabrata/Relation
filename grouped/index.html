@@ -1,1 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grouped data: mean, median, mode, partition values | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+def grp(cls, fq, inc):
+    L = [l for l in cls.strip().splitlines() if l.strip()]; f = nums(fq)
+    if len(L) != len(f) or len(L) < 2: return None
+    lo = []; hi = []
+    for l in L:
+        s = re.split(r"\s+to\s+", l.strip()) if " to " in l else re.split(r"(?<=\d)\s*[-–]\s*", l.strip())
+        lo.append(float(s[0].replace("−", "-"))); hi.append(float(s[1]))
+    cf = (lo[1]-hi[0])/2 if inc else 0
+    return [a-cf for a in lo], [b+cf for b in hi], f, cf
+BAD = "Enter one class per line (like 5-9) and one frequency per class, at least 2 classes."
+def ct(cls, fq, inc, pvs, qn):
+    G = grp(cls, fq, inc)
+    if not G: return E(BAD)
+    lo, hi, f, cf = G; n = len(f); N = sum(f)
+    mid = [(a+b)/2 for a, b in zip(lo, hi)]; fx = [a*b for a, b in zip(f, mid)]; pcf = [sum(f[:i+1]) for i in range(n)]
+    cl = [f"{g(a)}–{g(b)}" for a, b in zip(lo, hi)]
+    o = ""
+    if inc: o += Pp(f"The classes are inclusive. CF = (L − U)/2 = {g(cf)}. Subtract CF from every lower limit and add it to every upper limit to get exclusive classes.")
+    o += tbl(["Class", "f<sub>i</sub>", u("x"), f"f<sub>i</sub>{u('x')}", "PCF<sub>≤</sub>"], [[cl[i], g(f[i]), g(mid[i]), g(fx[i]), g(pcf[i])] for i in range(n)], ["", f"N = Σf<sub>i</sub> = {g(N)}", "", f"Σf<sub>i</sub>x<sub>i</sub> = {g(sum(fx))}", ""])
+    mean = sum(fx)/N
+    o += H("(i) Mean") + ind(f"x̄ = Σf<sub>i</sub>x<sub>i</sub>/N = {g(sum(fx))}/{g(N)} = <b>{g(mean, 2)}</b>")
+    def part(nm, ex, k):
+        i = next(j for j in range(n) if pcf[j] >= k and f[j] > 0); pr = pcf[i]-f[i]; w = hi[i]-lo[i]; v = lo[i]+(k-pr)/f[i]*w
+        return ind(f"{nm}: {ex} = {g(k)} ⇒ class {cl[i]}; l = {g(lo[i])}, i = {g(w)}, f = {g(f[i])}, PCF<sub>≤</sub> = {g(pr)}", f"{nm} = l + [(k − PCF<sub>≤</sub>)/f] × i = {g(lo[i])} + ({g(k)} − {g(pr)})/{g(f[i])} × {g(w)} = <b>{g(v, 2)}</b>"), v
+    t, med = part("Me", "N/2", N/2)
+    o += H("(ii) Median") + t
+    mm = f.index(max(f)); ans = f"Mean = {g(mean,2)}, Median = {g(med,2)}"
+    f0 = f[mm]; w = hi[mm]-lo[mm]
+    if 0 < mm < n-1 and (2*f0-f[mm-1]-f[mm+1]) != 0:
+        d1 = f0-f[mm-1]; d2 = f0-f[mm+1]; mo = lo[mm]+d1/(d1+d2)*w
+        o += H("(iii) Mode") + ind(f"Modal class = {cl[mm]}; l = {g(lo[mm])}, i = {g(w)}, f<sub>0</sub> = {g(f0)}, f<sub>−1</sub> = {g(f[mm-1])}, f<sub>1</sub> = {g(f[mm+1])}", f"Mo = l + [(f<sub>0</sub> − f<sub>−1</sub>)/((f<sub>0</sub> − f<sub>−1</sub>) + (f<sub>0</sub> − f<sub>1</sub>))] × i = {g(lo[mm])} + {g(d1)}/({g(d1)} + {g(d2)}) × {g(w)} = <b>{g(mo, 2)}</b>")
+    else:
+        mo = mean-3*(mean-med)
+        o += H("(iii) Mode") + ind("The modal class is the first or last class (or the formula is undefined), so use the empirical relation.", f"Mo ≃ Mean − 3(Mean − Median) = {g(mean,2)} − 3({g(mean,2)} − {g(med,2)}) = <b>{g(mo, 2)}</b>")
+    ans += f", Mode = {g(mo,2)}"
+    o += H("(iv) Quartiles")
+    for j in (1, 2, 3):
+        t, v = part(f"Q<sub>{j}</sub>", f"{j} × N/4", j*N/4); o += t; ans += f"<br>Q<sub>{j}</sub> = {g(v,2)}"
+    ex = []
+    for k, j in re.findall(r"([DPQdpq])\s*(\d+)", pvs):
+        k = k.upper(); j = int(j); div = {"D": 10, "P": 100, "Q": 4}[k]
+        if j*N/div <= N and j > 0: ex.append((k, j, div))
+    if ex:
+        o += H("(v) Other partition values")
+        for k, j, div in ex:
+            t, v = part(f"{k}<sub>{j}</sub>", f"{j} × N/{div}", j*N/div); o += t; ans += f"<br>{k}<sub>{j}</sub> = {g(v,2)}"
+    return shell(qn, o, ans)</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "grouped", "t": "Grouped data: mean, median, mode, partition values", "dt": "Lectures 15/07 – 30/07/26", "d": "Inclusive to exclusive classes, mean, median, mode, quartiles, deciles and percentiles from a frequency table.", "fn": "ct", "h": "One class per line, for example 5-9 (write negative limits as -0.5 to 2.5). Frequencies go in the same order. Tick the box when classes are inclusive (5-9, 10-14, …).", "f": [["cls", "Classes", "a", "5-7\n8-10\n11-13\n14-16\n17-19\n20-22"], ["fq", "Frequencies", "a", "1 3 8 10 7 1"], ["inc", "Classes are inclusive", "c", true], ["pv", "Extra partition values (optional)", "t", "D1, D5, D8, P25, P75"], ["qn", "Question label", "t", "Ex. 1"]], "ex": [["Load 4-class example (mode at last class)", {"cls": "0-2\n3-5\n6-8\n9-11", "fq": "2 4 3 5", "pv": ""}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
