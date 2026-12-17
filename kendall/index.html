@@ -1,1 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kendall’s tau (rank correlation) | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+
+def kt(xt, yt, qn):
+    x = nums(xt); y = nums(yt); n = len(x)
+    if n != len(y) or n < 3: return E("Enter the same number (at least 3) of ranks for both examiners.")
+    C = [0]*n; D = [0]*n
+    for i in range(n):
+        for j in range(i+1, n):
+            s = (x[i]-x[j])*(y[i]-y[j])
+            if s > 0: C[i] += 1
+            elif s < 0: D[i] += 1
+    nC, nD = sum(C), sum(D); n0 = n*(n-1)//2
+    tg = lambda v: sum(t*(t-1)/2 for t in (v.count(a) for a in set(v)) if t > 1)
+    nx, ny = tg(x), tg(y)
+    o = Pp("Each row is compared with every row below it: a pair ordered the same way by both examiners is C, the opposite way is D, a tie is neither.")
+    o += tbl(["Sl. #", "Examiner 1", "Examiner 2", "C", "D"], [[lab(i), g(x[i]), g(y[i]), g(C[i]) if i < n-1 else "–", g(D[i]) if i < n-1 else "–"] for i in range(n)], ["", "", "", f"n<sub>C</sub> = {nC}", f"n<sub>D</sub> = {nD}"])
+    S = nC-nD
+    if nx == 0 and ny == 0:
+        t = S/(nC+nD); o += ind(f"n<sub>0</sub> = n(n−1)/2 = {n0} = n<sub>C</sub> + n<sub>D</sub> ✓", f"τ<sub>A</sub> = (n<sub>C</sub> − n<sub>D</sub>)/(n<sub>C</sub> + n<sub>D</sub>) = ({nC} − {nD})/({nC} + {nD}) = {S}/{nC+nD} = <b>{g(t,3)}</b>"); nm = "τ<sub>A</sub>"
+    else:
+        t = S/math.sqrt((n0-nx)*(n0-ny)); nm = "τ<sub>B</sub>"
+        o += ind("Ties are present, so use τ<sub>B</sub>.", f"S = n<sub>C</sub> − n<sub>D</sub> = {nC} − {nD} = {S}; n<sub>0</sub> = {n0}; n<sub>x</sub> = Σt(t−1)/2 = {g(nx)}; n<sub>y</sub> = {g(ny)}",
+                 f"τ<sub>B</sub> = S/√[(n<sub>0</sub> − n<sub>x</sub>)(n<sub>0</sub> − n<sub>y</sub>)] = {S}/√[({g(n0-nx)})({g(n0-ny)})] = <b>{g(t,3)}</b>")
+    a = abs(t); s = "perfect" if a > .9999 else "strong" if a >= .3 else "moderate" if a >= .1 else "weak"
+    return shell(qn, o, f"{nm} = {g(t,3)} ({s} {'concordance' if t > 0 else 'discordance'}: the examiners {'agree' if t > 0 else 'disagree'})")</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "kendall", "t": "Kendall’s tau (rank correlation)", "dt": "Lectures 21/09 – 22/09/26", "d": "Concordant and discordant pairs, τA without ties and τB with ties, with the C and D columns.", "fn": "kt", "h": "Enter the ranks in the order of the students (sorted by Examiner 1). Tied ranks are allowed.", "f": [["xt", "Examiner 1 ranks", "t", "1 2 3 4 5 6"], ["yt", "Examiner 2 ranks", "t", "3 1 4 2 6 5"], ["qn", "Question label", "t", "Ex. 2"]], "ex": [["Load example with ties", {"xt": "1 2 2 3 4", "yt": "1 4 2 2 3", "qn": "Ex. 1 (ties)"}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
