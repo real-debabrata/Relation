@@ -1,1 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probability: two independent events | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+
+def pr2(ta, tb, pa, pb, qn):
+    def pv(s):
+        v = float(s.replace("%", "")); return v/100 if v > 1 else v
+    a = pv(pa); b = pv(pb); qa = 1-a; qb = 1-b
+    if not (0 <= a <= 1 and 0 <= b <= 1): return E("Probabilities must lie between 0 and 1 (or 0% and 100%).")
+    ab = a*b; un = a+b-ab
+    o = Pp(f"Let A be the event that {ta}; B the event that {tb}.", f"Given, P(A) = {g(a)}; P(B) = {g(b)} ⇒ P(Ā) = 1 − {g(a)} = {g(qa)}; P(B̄) = 1 − {g(b)} = {g(qb)}", f"The two are independent ⇒ P(A ∩ B) = P(A)·P(B) = {g(a)} × {g(b)} = {g(ab)}")
+    o += H("(a) At least one occurs") + ind(f"P(A ∪ B) = P(A) + P(B) − P(A ∩ B) = {g(a)} + {g(b)} − {g(ab)} = <b>{g(un)}</b>")
+    o += H("(b) None occurs") + ind(f"P(Ā ∩ B̄) = P(Ā)·P(B̄) = {g(qa)} × {g(qb)} = <b>{g(qa*qb)}</b>", f"Check: 1 − P(A ∪ B) = 1 − {g(un)} = {g(1-un)} ✓")
+    o += H("(c) Both occur") + ind(f"P(A ∩ B) = {g(a)} × {g(b)} = <b>{g(ab)}</b>")
+    o += H("(d) A occurs but not B") + ind(f"P(A ∩ B̄) = P(A)·P(B̄) = {g(a)} × {g(qb)} = <b>{g(a*qb)}</b>")
+    o += H("(e) B occurs but not A") + ind(f"P(Ā ∩ B) = P(Ā)·P(B) = {g(qa)} × {g(b)} = <b>{g(qa*b)}</b>", f"Check: {g(ab)} + {g(a*qb)} + {g(qa*b)} + {g(qa*qb)} = {g(ab+a*qb+qa*b+qa*qb)} ✓")
+    return shell(qn, o, f"(a) {g(un)} (b) {g(qa*qb)} (c) {g(ab)} (d) {g(a*qb)} (e) {g(qa*b)}")</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "probability", "t": "Probability: two independent events", "dt": "Past paper 2024, Q8", "d": "At least one, none, both, only A and only B for two independent events (the truth-telling problem).", "fn": "pr2", "h": "Probabilities can be written as 0.6 or 60.", "f": [["ta", "Event A", "t", "Person A speaks the truth"], ["tb", "Event B", "t", "Person B speaks the truth"], ["pa", "P(A)", "t", "60%"], ["pb", "P(B)", "t", "70%"], ["qn", "Question label", "t", "Question 8"]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
