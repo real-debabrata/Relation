@@ -1,1 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index numbers and inflation | Fundamentals of Statistics Solvers</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a class="brand" href="../index.html">Fundamentals of Statistics solvers</a></header>
+<main id="app"></main>
+<footer>Answer formats, worked examples and lecture notes by <b>Prof. Subir Kumar Sen</b>, Fundamentals of Statistics, IMDC 3rd Semester, Tripura University. Thank you, Sir.</footer>
+<script type="text/x-python" id="py">
+import re, math
+B = "β\u0302"; R = "r\u0302"; YH = "y\u0302"
+X = "x<sub>i</sub>"; Y = "y<sub>i</sub>"
 
+def g(v, d=4):
+    s = f"{v:.{d}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s.replace("-", "−")
+
+def nums(t):
+    return [float(a) for a in re.split(r"[,\s;]+", t.strip()) if a]
+
+def tbl(h, rows, foot=None):
+    t = "<div class=sc><table><tr>" + "".join(f"<th>{c}</th>" for c in h) + "</tr>"
+    for r in rows:
+        t += "<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>"
+    if foot:
+        t += "<tr class=ft>" + "".join(f"<td>{c}</td>" for c in foot) + "</tr>"
+    return t + "</table></div>"
+
+def strength(r):
+    a = abs(r)
+    return ("perfectly" if a > .9999 else "strongly" if a >= .8 else "moderately" if a >= .5
+            else "weakly" if a >= .3 else "very weakly")
+
+import math
+def Pp(*a): return "".join(f"<p>{s}</p>" for s in a)
+def ind(*a): return "<div class=ind>"+Pp(*a)+"</div>"
+def H(t): return f"<h3>{t}</h3>"
+def E(m): return f"<p class=err>{m}</p>"
+def shell(t, body, ans): return f"<div class=sheet><h2>{t}</h2>{body}<div class=ans><b class=t>Answer</b>{ans}</div></div>"
+def lab(i): return chr(65+i) if i < 26 else str(i+1)
+def u(a): return f"{a}<sub>i</sub>"
+
+def ix(bl, cl, b0, c0, qn):
+    b = float(b0); c = float(c0)
+    if b <= 0: return E("The base-period value must be positive.")
+    p = c/b*100; ch = (c-b)/b*100
+    o = Pp(f"Base period ({bl}) is denoted by 0 and current period ({cl}) by 1; the base index is always P<sub>00</sub> = 100.")
+    o += ind(f"P<sub>01</sub> = (current level/base level) × 100 = ({g(c)}/{g(b)}) × 100 = <b>{g(p,2)}</b>", f"Change = (P<sub>01</sub> − P<sub>00</sub>)/P<sub>00</sub> × 100 = ({g(p,2)} − 100)/100 × 100 = <b>{g(ch,2)}%</b>", f"Ratio = {g(c/b,3)} times the base level")
+    return shell(qn, o, f"P<sub>01</sub> = {g(p,2)}; the level in {cl} has {'risen' if ch >= 0 else 'fallen'} by {g(abs(ch),2)}% compared with {bl} (inflation rate = {g(ch,2)}%).")</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>const CFG = {"id": "index-numbers", "t": "Index numbers and inflation", "dt": "Lecture 23/09/26", "d": "P₀₁ for a price level, percentage change against the base period and the inflation rate.", "fn": "ix", "h": "Enter the price level (or any value) in the base and current period.", "f": [["bl", "Base period", "t", "2025"], ["cl", "Current period", "t", "2026"], ["b0", "Base-period level", "t", "1500"], ["c0", "Current-period level", "t", "1754"], ["qn", "Question label", "t", "Inflation rate"]], "ex": [["Load P₀₀ = 100, P₀₁ = 2600", {"bl": "2004", "cl": "2026", "b0": "100", "c0": "2600", "qn": "Ex. 2"}]]};</script>
+<script src="../common.js"></script>
+</body>
+</html>
